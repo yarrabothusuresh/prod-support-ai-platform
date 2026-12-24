@@ -1,18 +1,18 @@
 package com.example.prodsupport.ai.config;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.ai.ollama.api.OllamaApi;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
-import org.springframework.boot.web.client.RestClientCustomizer;
+import org.springframework.boot.restclient.RestClientCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
-import org.springframework.http.converter.json.MappingJackson2HttpMessageConverter;
+import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.reactive.function.client.WebClient;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Duration;
 import java.util.List;
@@ -24,9 +24,9 @@ public class AiConfig {
     @Bean
     @ConditionalOnMissingBean
     public OllamaApi ollamaApi(AiProperties properties,
-                               ObjectMapper objectMapper,
+                               JsonMapper jsonMapper,
                                ObjectProvider<WebClient.Builder> webClientBuilderProvider) {
-        MappingJackson2HttpMessageConverter jacksonConverter = new MappingJackson2HttpMessageConverter(objectMapper);
+        JacksonJsonHttpMessageConverter jacksonConverter = new JacksonJsonHttpMessageConverter(jsonMapper);
         jacksonConverter.setSupportedMediaTypes(List.of(
                 MediaType.APPLICATION_JSON,
                 MediaType.APPLICATION_OCTET_STREAM,
@@ -40,23 +40,27 @@ public class AiConfig {
 
         RestClient.Builder restClientBuilder = RestClient.builder()
                 .requestFactory(requestFactory)
-                .messageConverters(converters -> converters.add(0, jacksonConverter));
+                .configureMessageConverters(converters -> converters.withJsonConverter(jacksonConverter));
 
         WebClient.Builder webClientBuilder = webClientBuilderProvider.getIfAvailable(WebClient::builder);
 
-        return new OllamaApi(properties.getBaseUrl(), restClientBuilder, webClientBuilder);
+        return OllamaApi.builder()
+                .baseUrl(properties.getBaseUrl())
+                .restClientBuilder(restClientBuilder)
+                .webClientBuilder(webClientBuilder)
+                .build();
     }
 
     @Bean
-    public RestClientCustomizer restClientCustomizer(ObjectMapper objectMapper) {
+    public RestClientCustomizer restClientCustomizer(JsonMapper jsonMapper) {
         return restClientBuilder -> {
-            MappingJackson2HttpMessageConverter converter = new MappingJackson2HttpMessageConverter(objectMapper);
+            JacksonJsonHttpMessageConverter converter = new JacksonJsonHttpMessageConverter(jsonMapper);
             converter.setSupportedMediaTypes(List.of(
                     MediaType.APPLICATION_JSON,
                     MediaType.APPLICATION_OCTET_STREAM,
                     new MediaType("application", "*+json")
             ));
-            restClientBuilder.messageConverters(converters -> converters.add(0, converter));
+            restClientBuilder.configureMessageConverters(converters -> converters.withJsonConverter(converter));
         };
     }
 }

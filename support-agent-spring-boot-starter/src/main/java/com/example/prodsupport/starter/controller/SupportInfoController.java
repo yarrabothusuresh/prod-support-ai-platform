@@ -5,8 +5,8 @@ import com.example.prodsupport.starter.properties.SupportProperties;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.boot.actuate.health.HealthComponent;
-import org.springframework.boot.actuate.health.HealthEndpoint;
+import org.springframework.boot.health.actuate.endpoint.HealthDescriptor;
+import org.springframework.boot.health.actuate.endpoint.HealthEndpoint;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -48,7 +48,7 @@ public class SupportInfoController {
             HealthEndpoint healthEndpoint = healthEndpointProvider.getIfAvailable();
             if (healthEndpoint != null) {
                 try {
-                    HealthComponent health = healthEndpoint.health();
+                    HealthDescriptor health = healthEndpoint.health();
                     if (health != null && health.getStatus() != null) {
                         return health.getStatus().getCode();
                     }

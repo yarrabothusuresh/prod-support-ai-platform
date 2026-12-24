@@ -2,11 +2,12 @@ package com.example.prodsupport.ai.tools;
 
 import com.example.prodsupport.ai.tools.model.*;
 import com.example.prodsupport.ai.tools.security.ToolAllowlist;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.ai.model.function.FunctionCallback;
-import org.springframework.ai.model.function.FunctionCallbackWrapper;
+import org.springframework.ai.tool.ToolCallback;
+import org.springframework.ai.tool.execution.ToolCallResultConverter;
+import org.springframework.ai.tool.function.FunctionToolCallback;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -15,6 +16,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 
 @Component
 public class DiagnosticToolRegistry {
@@ -46,7 +48,7 @@ public class DiagnosticToolRegistry {
     private final GetActiveAlertsAiTool getActiveAlertsAiTool;
     private final ObjectMapper objectMapper;
 
-    private final Map<String, FunctionCallback> callbacks = new LinkedHashMap<>();
+    private final Map<String, ToolCallback> callbacks = new LinkedHashMap<>();
 
     public DiagnosticToolRegistry(ApplicationInfoAiTool applicationInfoAiTool,
                                   HealthAiTool healthAiTool,
@@ -105,223 +107,65 @@ public class DiagnosticToolRegistry {
     private void initCallbacks() {
         log.info("Registering safe read-only AI diagnostic tools with Spring AI...");
 
-        // 1. get_application_info
-        FunctionCallback appInfoCallback = FunctionCallbackWrapper.builder(applicationInfoAiTool)
-                .withName(ApplicationInfoAiTool.TOOL_NAME)
-                .withDescription(ApplicationInfoAiTool.TOOL_DESCRIPTION)
-                .withInputType(ApplicationInfoRequest.class)
-                .withObjectMapper(objectMapper)
-                .build();
-        callbacks.put(ApplicationInfoAiTool.TOOL_NAME, appInfoCallback);
+        ToolCallResultConverter resultConverter = (result, returnType) -> {
+            if (result == null) {
+                return "null";
+            }
+            if (result instanceof String str) {
+                return str;
+            }
+            try {
+                return objectMapper.writeValueAsString(result);
+            } catch (Exception ex) {
+                throw new IllegalStateException("Failed to serialize AI tool result to JSON", ex);
+            }
+        };
 
-        // 2. check_application_health
-        FunctionCallback healthCallback = FunctionCallbackWrapper.builder(healthAiTool)
-                .withName(HealthAiTool.TOOL_NAME)
-                .withDescription(HealthAiTool.TOOL_DESCRIPTION)
-                .withInputType(ApplicationHealthRequest.class)
-                .withObjectMapper(objectMapper)
-                .build();
-        callbacks.put(HealthAiTool.TOOL_NAME, healthCallback);
-
-        // 3. get_recent_errors
-        FunctionCallback errorsCallback = FunctionCallbackWrapper.builder(recentErrorsAiTool)
-                .withName(RecentErrorsAiTool.TOOL_NAME)
-                .withDescription(RecentErrorsAiTool.TOOL_DESCRIPTION)
-                .withInputType(RecentErrorsRequest.class)
-                .withObjectMapper(objectMapper)
-                .build();
-        callbacks.put(RecentErrorsAiTool.TOOL_NAME, errorsCallback);
-
-        // 4. check_dependencies
-        FunctionCallback depsCallback = FunctionCallbackWrapper.builder(dependencyAiTool)
-                .withName(DependencyAiTool.TOOL_NAME)
-                .withDescription(DependencyAiTool.TOOL_DESCRIPTION)
-                .withInputType(DependenciesRequest.class)
-                .withObjectMapper(objectMapper)
-                .build();
-        callbacks.put(DependencyAiTool.TOOL_NAME, depsCallback);
-
-        // 5. search_knowledge_base
-        FunctionCallback knowledgeCallback = FunctionCallbackWrapper.builder(knowledgeBaseAiTool)
-                .withName(KnowledgeBaseAiTool.TOOL_NAME)
-                .withDescription(KnowledgeBaseAiTool.TOOL_DESCRIPTION)
-                .withInputType(KnowledgeSearchToolRequest.class)
-                .withObjectMapper(objectMapper)
-                .build();
-        callbacks.put(KnowledgeBaseAiTool.TOOL_NAME, knowledgeCallback);
-
-        // 6. check_kafka_cluster
-        FunctionCallback kafkaClusterCallback = FunctionCallbackWrapper.builder(kafkaClusterAiTool)
-                .withName(KafkaClusterAiTool.TOOL_NAME)
-                .withDescription(KafkaClusterAiTool.TOOL_DESCRIPTION)
-                .withInputType(KafkaClusterRequest.class)
-                .withObjectMapper(objectMapper)
-                .build();
-        callbacks.put(KafkaClusterAiTool.TOOL_NAME, kafkaClusterCallback);
-
-        // 7. check_kafka_consumer_group
-        FunctionCallback kafkaConsumerGroupCallback = FunctionCallbackWrapper.builder(kafkaConsumerGroupAiTool)
-                .withName(KafkaConsumerGroupAiTool.TOOL_NAME)
-                .withDescription(KafkaConsumerGroupAiTool.TOOL_DESCRIPTION)
-                .withInputType(KafkaConsumerGroupRequest.class)
-                .withObjectMapper(objectMapper)
-                .build();
-        callbacks.put(KafkaConsumerGroupAiTool.TOOL_NAME, kafkaConsumerGroupCallback);
-
-        // 8. check_kafka_consumer_lag
-        FunctionCallback kafkaConsumerLagCallback = FunctionCallbackWrapper.builder(kafkaConsumerLagAiTool)
-                .withName(KafkaConsumerLagAiTool.TOOL_NAME)
-                .withDescription(KafkaConsumerLagAiTool.TOOL_DESCRIPTION)
-                .withInputType(KafkaConsumerLagRequest.class)
-                .withObjectMapper(objectMapper)
-                .build();
-        callbacks.put(KafkaConsumerLagAiTool.TOOL_NAME, kafkaConsumerLagCallback);
-
-        // 9. get_kafka_topic_info
-        FunctionCallback kafkaTopicCallback = FunctionCallbackWrapper.builder(kafkaTopicAiTool)
-                .withName(KafkaTopicAiTool.TOOL_NAME)
-                .withDescription(KafkaTopicAiTool.TOOL_DESCRIPTION)
-                .withInputType(KafkaTopicRequest.class)
-                .withObjectMapper(objectMapper)
-                .build();
-        callbacks.put(KafkaTopicAiTool.TOOL_NAME, kafkaTopicCallback);
-
-        // 10. check_database_health
-        FunctionCallback dbHealthCallback = FunctionCallbackWrapper.builder(databaseHealthAiTool)
-                .withName(DatabaseHealthAiTool.TOOL_NAME)
-                .withDescription(DatabaseHealthAiTool.TOOL_DESCRIPTION)
-                .withInputType(DatabaseDiagnosticToolRequest.class)
-                .withObjectMapper(objectMapper)
-                .build();
-        callbacks.put(DatabaseHealthAiTool.TOOL_NAME, dbHealthCallback);
-
-        // 11. check_database_connection_pool
-        FunctionCallback dbPoolCallback = FunctionCallbackWrapper.builder(databaseConnectionPoolAiTool)
-                .withName(DatabaseConnectionPoolAiTool.TOOL_NAME)
-                .withDescription(DatabaseConnectionPoolAiTool.TOOL_DESCRIPTION)
-                .withInputType(DatabaseDiagnosticToolRequest.class)
-                .withObjectMapper(objectMapper)
-                .build();
-        callbacks.put(DatabaseConnectionPoolAiTool.TOOL_NAME, dbPoolCallback);
-
-        // 12. check_database_activity
-        FunctionCallback dbActivityCallback = FunctionCallbackWrapper.builder(databaseActivityAiTool)
-                .withName(DatabaseActivityAiTool.TOOL_NAME)
-                .withDescription(DatabaseActivityAiTool.TOOL_DESCRIPTION)
-                .withInputType(DatabaseDiagnosticToolRequest.class)
-                .withObjectMapper(objectMapper)
-                .build();
-        callbacks.put(DatabaseActivityAiTool.TOOL_NAME, dbActivityCallback);
-
-        // 13. search_application_errors
-        FunctionCallback searchErrorsCallback = FunctionCallbackWrapper.builder(searchApplicationErrorsAiTool)
-                .withName(SearchApplicationErrorsAiTool.TOOL_NAME)
-                .withDescription(SearchApplicationErrorsAiTool.TOOL_DESCRIPTION)
-                .withInputType(SearchApplicationErrorsRequest.class)
-                .withObjectMapper(objectMapper)
-                .build();
-        callbacks.put(SearchApplicationErrorsAiTool.TOOL_NAME, searchErrorsCallback);
-
-        // 14. get_error_pattern_summary
-        FunctionCallback errorPatternsCallback = FunctionCallbackWrapper.builder(getErrorPatternSummaryAiTool)
-                .withName(GetErrorPatternSummaryAiTool.TOOL_NAME)
-                .withDescription(GetErrorPatternSummaryAiTool.TOOL_DESCRIPTION)
-                .withInputType(ErrorPatternSummaryRequest.class)
-                .withObjectMapper(objectMapper)
-                .build();
-        callbacks.put(GetErrorPatternSummaryAiTool.TOOL_NAME, errorPatternsCallback);
-
-        // 15. get_application_log_timeline
-        FunctionCallback timelineCallback = FunctionCallbackWrapper.builder(getApplicationLogTimelineAiTool)
-                .withName(GetApplicationLogTimelineAiTool.TOOL_NAME)
-                .withDescription(GetApplicationLogTimelineAiTool.TOOL_DESCRIPTION)
-                .withInputType(ApplicationLogTimelineRequest.class)
-                .withObjectMapper(objectMapper)
-                .build();
-        callbacks.put(GetApplicationLogTimelineAiTool.TOOL_NAME, timelineCallback);
-
-        // 16. search_application_traces
-        FunctionCallback searchTracesCallback = FunctionCallbackWrapper.builder(searchApplicationTracesAiTool)
-                .withName(SearchApplicationTracesAiTool.TOOL_NAME)
-                .withDescription(SearchApplicationTracesAiTool.TOOL_DESCRIPTION)
-                .withInputType(SearchApplicationTracesRequest.class)
-                .withObjectMapper(objectMapper)
-                .build();
-        callbacks.put(SearchApplicationTracesAiTool.TOOL_NAME, searchTracesCallback);
-
-        // 17. get_trace_details
-        FunctionCallback traceDetailsCallback = FunctionCallbackWrapper.builder(getTraceDetailsAiTool)
-                .withName(GetTraceDetailsAiTool.TOOL_NAME)
-                .withDescription(GetTraceDetailsAiTool.TOOL_DESCRIPTION)
-                .withInputType(GetTraceDetailsRequest.class)
-                .withObjectMapper(objectMapper)
-                .build();
-        callbacks.put(GetTraceDetailsAiTool.TOOL_NAME, traceDetailsCallback);
-
-        // 18. analyze_slow_spans
-        FunctionCallback slowSpansCallback = FunctionCallbackWrapper.builder(analyzeSlowSpansAiTool)
-                .withName(AnalyzeSlowSpansAiTool.TOOL_NAME)
-                .withDescription(AnalyzeSlowSpansAiTool.TOOL_DESCRIPTION)
-                .withInputType(AnalyzeSlowSpansRequest.class)
-                .withObjectMapper(objectMapper)
-                .build();
-        callbacks.put(AnalyzeSlowSpansAiTool.TOOL_NAME, slowSpansCallback);
-
-        // 19. get_application_metrics
-        FunctionCallback appMetricsCallback = FunctionCallbackWrapper.builder(getApplicationMetricsAiTool)
-                .withName(GetApplicationMetricsAiTool.TOOL_NAME)
-                .withDescription(GetApplicationMetricsAiTool.TOOL_DESCRIPTION)
-                .withInputType(GetApplicationMetricsRequest.class)
-                .withObjectMapper(objectMapper)
-                .build();
-        callbacks.put(GetApplicationMetricsAiTool.TOOL_NAME, appMetricsCallback);
-
-        // 20. get_http_metrics
-        FunctionCallback httpMetricsCallback = FunctionCallbackWrapper.builder(getHttpMetricsAiTool)
-                .withName(GetHttpMetricsAiTool.TOOL_NAME)
-                .withDescription(GetHttpMetricsAiTool.TOOL_DESCRIPTION)
-                .withInputType(GetHttpMetricsRequest.class)
-                .withObjectMapper(objectMapper)
-                .build();
-        callbacks.put(GetHttpMetricsAiTool.TOOL_NAME, httpMetricsCallback);
-
-        // 21. get_jvm_metrics
-        FunctionCallback jvmMetricsCallback = FunctionCallbackWrapper.builder(getJvmMetricsAiTool)
-                .withName(GetJvmMetricsAiTool.TOOL_NAME)
-                .withDescription(GetJvmMetricsAiTool.TOOL_DESCRIPTION)
-                .withInputType(GetJvmMetricsRequest.class)
-                .withObjectMapper(objectMapper)
-                .build();
-        callbacks.put(GetJvmMetricsAiTool.TOOL_NAME, jvmMetricsCallback);
-
-        // 22. get_resource_metrics
-        FunctionCallback resourceMetricsCallback = FunctionCallbackWrapper.builder(getResourceMetricsAiTool)
-                .withName(GetResourceMetricsAiTool.TOOL_NAME)
-                .withDescription(GetResourceMetricsAiTool.TOOL_DESCRIPTION)
-                .withInputType(GetResourceMetricsRequest.class)
-                .withObjectMapper(objectMapper)
-                .build();
-        callbacks.put(GetResourceMetricsAiTool.TOOL_NAME, resourceMetricsCallback);
-
-        // 23. get_active_alerts
-        FunctionCallback activeAlertsCallback = FunctionCallbackWrapper.builder(getActiveAlertsAiTool)
-                .withName(GetActiveAlertsAiTool.TOOL_NAME)
-                .withDescription(GetActiveAlertsAiTool.TOOL_DESCRIPTION)
-                .withInputType(GetActiveAlertsRequest.class)
-                .withObjectMapper(objectMapper)
-                .build();
-        callbacks.put(GetActiveAlertsAiTool.TOOL_NAME, activeAlertsCallback);
+        registerTool(ApplicationInfoAiTool.TOOL_NAME, ApplicationInfoAiTool.TOOL_DESCRIPTION, ApplicationInfoRequest.class, applicationInfoAiTool, resultConverter);
+        registerTool(HealthAiTool.TOOL_NAME, HealthAiTool.TOOL_DESCRIPTION, ApplicationHealthRequest.class, healthAiTool, resultConverter);
+        registerTool(RecentErrorsAiTool.TOOL_NAME, RecentErrorsAiTool.TOOL_DESCRIPTION, RecentErrorsRequest.class, recentErrorsAiTool, resultConverter);
+        registerTool(DependencyAiTool.TOOL_NAME, DependencyAiTool.TOOL_DESCRIPTION, DependenciesRequest.class, dependencyAiTool, resultConverter);
+        registerTool(KnowledgeBaseAiTool.TOOL_NAME, KnowledgeBaseAiTool.TOOL_DESCRIPTION, KnowledgeSearchToolRequest.class, knowledgeBaseAiTool, resultConverter);
+        registerTool(KafkaClusterAiTool.TOOL_NAME, KafkaClusterAiTool.TOOL_DESCRIPTION, KafkaClusterRequest.class, kafkaClusterAiTool, resultConverter);
+        registerTool(KafkaConsumerGroupAiTool.TOOL_NAME, KafkaConsumerGroupAiTool.TOOL_DESCRIPTION, KafkaConsumerGroupRequest.class, kafkaConsumerGroupAiTool, resultConverter);
+        registerTool(KafkaConsumerLagAiTool.TOOL_NAME, KafkaConsumerLagAiTool.TOOL_DESCRIPTION, KafkaConsumerLagRequest.class, kafkaConsumerLagAiTool, resultConverter);
+        registerTool(KafkaTopicAiTool.TOOL_NAME, KafkaTopicAiTool.TOOL_DESCRIPTION, KafkaTopicRequest.class, kafkaTopicAiTool, resultConverter);
+        registerTool(DatabaseHealthAiTool.TOOL_NAME, DatabaseHealthAiTool.TOOL_DESCRIPTION, DatabaseDiagnosticToolRequest.class, databaseHealthAiTool, resultConverter);
+        registerTool(DatabaseConnectionPoolAiTool.TOOL_NAME, DatabaseConnectionPoolAiTool.TOOL_DESCRIPTION, DatabaseDiagnosticToolRequest.class, databaseConnectionPoolAiTool, resultConverter);
+        registerTool(DatabaseActivityAiTool.TOOL_NAME, DatabaseActivityAiTool.TOOL_DESCRIPTION, DatabaseDiagnosticToolRequest.class, databaseActivityAiTool, resultConverter);
+        registerTool(SearchApplicationErrorsAiTool.TOOL_NAME, SearchApplicationErrorsAiTool.TOOL_DESCRIPTION, SearchApplicationErrorsRequest.class, searchApplicationErrorsAiTool, resultConverter);
+        registerTool(GetErrorPatternSummaryAiTool.TOOL_NAME, GetErrorPatternSummaryAiTool.TOOL_DESCRIPTION, ErrorPatternSummaryRequest.class, getErrorPatternSummaryAiTool, resultConverter);
+        registerTool(GetApplicationLogTimelineAiTool.TOOL_NAME, GetApplicationLogTimelineAiTool.TOOL_DESCRIPTION, ApplicationLogTimelineRequest.class, getApplicationLogTimelineAiTool, resultConverter);
+        registerTool(SearchApplicationTracesAiTool.TOOL_NAME, SearchApplicationTracesAiTool.TOOL_DESCRIPTION, SearchApplicationTracesRequest.class, searchApplicationTracesAiTool, resultConverter);
+        registerTool(GetTraceDetailsAiTool.TOOL_NAME, GetTraceDetailsAiTool.TOOL_DESCRIPTION, GetTraceDetailsRequest.class, getTraceDetailsAiTool, resultConverter);
+        registerTool(AnalyzeSlowSpansAiTool.TOOL_NAME, AnalyzeSlowSpansAiTool.TOOL_DESCRIPTION, AnalyzeSlowSpansRequest.class, analyzeSlowSpansAiTool, resultConverter);
+        registerTool(GetApplicationMetricsAiTool.TOOL_NAME, GetApplicationMetricsAiTool.TOOL_DESCRIPTION, GetApplicationMetricsRequest.class, getApplicationMetricsAiTool, resultConverter);
+        registerTool(GetHttpMetricsAiTool.TOOL_NAME, GetHttpMetricsAiTool.TOOL_DESCRIPTION, GetHttpMetricsRequest.class, getHttpMetricsAiTool, resultConverter);
+        registerTool(GetJvmMetricsAiTool.TOOL_NAME, GetJvmMetricsAiTool.TOOL_DESCRIPTION, GetJvmMetricsRequest.class, getJvmMetricsAiTool, resultConverter);
+        registerTool(GetResourceMetricsAiTool.TOOL_NAME, GetResourceMetricsAiTool.TOOL_DESCRIPTION, GetResourceMetricsRequest.class, getResourceMetricsAiTool, resultConverter);
+        registerTool(GetActiveAlertsAiTool.TOOL_NAME, GetActiveAlertsAiTool.TOOL_DESCRIPTION, GetActiveAlertsRequest.class, getActiveAlertsAiTool, resultConverter);
 
         log.info("Successfully registered {} diagnostic tools: {}", callbacks.size(), callbacks.keySet());
     }
 
+    private <I, O> void registerTool(String name,
+                                     String description,
+                                     Class<I> inputType,
+                                     Function<I, O> toolFunction,
+                                     ToolCallResultConverter resultConverter) {
+        ToolCallback callback = FunctionToolCallback.builder(name, toolFunction)
+                .description(description)
+                .inputType(inputType)
+                .toolCallResultConverter(resultConverter)
+                .build();
+        callbacks.put(name, callback);
+    }
 
-
-    public List<FunctionCallback> getAllCallbacks() {
+    public List<ToolCallback> getAllCallbacks() {
         return Collections.unmodifiableList(new ArrayList<>(callbacks.values()));
     }
 
-    public FunctionCallback getCallback(String toolName) {
+    public ToolCallback getCallback(String toolName) {
         return callbacks.get(toolName);
     }
 

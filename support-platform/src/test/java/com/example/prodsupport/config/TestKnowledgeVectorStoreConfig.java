@@ -35,7 +35,7 @@ public class TestKnowledgeVectorStoreConfig {
 
             @Override
             public float[] embed(Document document) {
-                return embed(document.getContent());
+                return embed(document.getText());
             }
 
             @Override
@@ -71,6 +71,6 @@ public class TestKnowledgeVectorStoreConfig {
     @Bean
     @Primary
     public VectorStore testVectorStore(EmbeddingModel embeddingModel) {
-        return new SimpleVectorStore(embeddingModel);
+        return SimpleVectorStore.builder(embeddingModel).build();
     }
 }

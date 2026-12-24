@@ -5,8 +5,8 @@ import com.example.prodsupport.tracing.dto.SpanDetailDto;
 import com.example.prodsupport.tracing.dto.TraceSummaryDto;
 import com.example.prodsupport.tracing.model.TraceDetailResult;
 import com.example.prodsupport.tracing.model.TraceSearchResult;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
@@ -50,8 +50,12 @@ public class JaegerTraceSearchClient implements TraceSearchClient {
     public JaegerTraceSearchClient(TracingProperties properties, ObjectMapper objectMapper, RestClient.Builder restClientBuilder) {
         this.properties = properties;
         this.objectMapper = objectMapper;
+        SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
+        factory.setConnectTimeout((int) properties.getRequestTimeout().toMillis());
+        factory.setReadTimeout((int) properties.getRequestTimeout().toMillis());
         this.restClient = restClientBuilder
                 .baseUrl(properties.getJaegerBaseUrl())
+                .requestFactory(factory)
                 .build();
     }
 
@@ -201,7 +205,7 @@ public class JaegerTraceSearchClient implements TraceSearchClient {
         Map<String, String> processServiceMap = new HashMap<>();
         JsonNode processesNode = traceNode.path("processes");
         if (processesNode.isObject()) {
-            processesNode.fields().forEachRemaining(entry -> {
+            processesNode.properties().forEach(entry -> {
                 String procId = entry.getKey();
                 String svcName = entry.getValue().path("serviceName").asText("unknown");
                 processServiceMap.put(procId, svcName);
@@ -264,7 +268,7 @@ public class JaegerTraceSearchClient implements TraceSearchClient {
             Map<String, String> processServiceMap = new HashMap<>();
             JsonNode processesNode = traceNode.path("processes");
             if (processesNode.isObject()) {
-                processesNode.fields().forEachRemaining(entry -> {
+                processesNode.properties().forEach(entry -> {
                     String procId = entry.getKey();
                     String svcName = entry.getValue().path("serviceName").asText("unknown");
                     processServiceMap.put(procId, svcName);

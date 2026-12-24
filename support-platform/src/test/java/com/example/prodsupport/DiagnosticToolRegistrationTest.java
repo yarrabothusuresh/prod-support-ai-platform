@@ -9,7 +9,7 @@ import com.example.prodsupport.ai.tools.RecentErrorsAiTool;
 import com.example.prodsupport.ai.tools.security.ToolAllowlist;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.ai.model.function.FunctionCallback;
+import org.springframework.ai.tool.ToolCallback;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
@@ -56,7 +56,7 @@ class DiagnosticToolRegistrationTest {
                         ToolAllowlist.TOOL_GET_ACTIVE_ALERTS
                 );
 
-        List<FunctionCallback> callbacks = toolRegistry.getAllCallbacks();
+        List<ToolCallback> callbacks = toolRegistry.getAllCallbacks();
         assertThat(callbacks).hasSize(23);
     }
 
@@ -64,86 +64,86 @@ class DiagnosticToolRegistrationTest {
     @Test
     @DisplayName("Verify each tool has a clear non-empty description and name")
     void shouldHaveClearDescriptions() {
-        FunctionCallback appInfo = toolRegistry.getCallback(ToolAllowlist.TOOL_GET_APPLICATION_INFO);
+        ToolCallback appInfo = toolRegistry.getCallback(ToolAllowlist.TOOL_GET_APPLICATION_INFO);
         assertThat(appInfo).isNotNull();
-        assertThat(appInfo.getName()).isEqualTo(ApplicationInfoAiTool.TOOL_NAME);
-        assertThat(appInfo.getDescription()).contains("metadata and registered configuration");
+        assertThat(appInfo.getToolDefinition().name()).isEqualTo(ApplicationInfoAiTool.TOOL_NAME);
+        assertThat(appInfo.getToolDefinition().description()).contains("metadata and registered configuration");
 
-        FunctionCallback health = toolRegistry.getCallback(ToolAllowlist.TOOL_CHECK_APPLICATION_HEALTH);
+        ToolCallback health = toolRegistry.getCallback(ToolAllowlist.TOOL_CHECK_APPLICATION_HEALTH);
         assertThat(health).isNotNull();
-        assertThat(health.getName()).isEqualTo(HealthAiTool.TOOL_NAME);
-        assertThat(health.getDescription()).contains("current application health and actuator status");
+        assertThat(health.getToolDefinition().name()).isEqualTo(HealthAiTool.TOOL_NAME);
+        assertThat(health.getToolDefinition().description()).contains("current application health and actuator status");
 
-        FunctionCallback errors = toolRegistry.getCallback(ToolAllowlist.TOOL_GET_RECENT_ERRORS);
+        ToolCallback errors = toolRegistry.getCallback(ToolAllowlist.TOOL_GET_RECENT_ERRORS);
         assertThat(errors).isNotNull();
-        assertThat(errors.getName()).isEqualTo(RecentErrorsAiTool.TOOL_NAME);
-        assertThat(errors.getDescription()).contains("recent recorded error diagnostics");
+        assertThat(errors.getToolDefinition().name()).isEqualTo(RecentErrorsAiTool.TOOL_NAME);
+        assertThat(errors.getToolDefinition().description()).contains("recent recorded error diagnostics");
 
-        FunctionCallback deps = toolRegistry.getCallback(ToolAllowlist.TOOL_CHECK_DEPENDENCIES);
+        ToolCallback deps = toolRegistry.getCallback(ToolAllowlist.TOOL_CHECK_DEPENDENCIES);
         assertThat(deps).isNotNull();
-        assertThat(deps.getName()).isEqualTo(DependencyAiTool.TOOL_NAME);
-        assertThat(deps.getDescription()).contains("downstream dependency health");
+        assertThat(deps.getToolDefinition().name()).isEqualTo(DependencyAiTool.TOOL_NAME);
+        assertThat(deps.getToolDefinition().description()).contains("downstream dependency health");
 
-        FunctionCallback knowledge = toolRegistry.getCallback(ToolAllowlist.TOOL_SEARCH_KNOWLEDGE_BASE);
+        ToolCallback knowledge = toolRegistry.getCallback(ToolAllowlist.TOOL_SEARCH_KNOWLEDGE_BASE);
         assertThat(knowledge).isNotNull();
-        assertThat(knowledge.getName()).isEqualTo(KnowledgeBaseAiTool.TOOL_NAME);
-        assertThat(knowledge.getDescription()).contains("knowledge base");
+        assertThat(knowledge.getToolDefinition().name()).isEqualTo(KnowledgeBaseAiTool.TOOL_NAME);
+        assertThat(knowledge.getToolDefinition().description()).contains("knowledge base");
 
-        FunctionCallback dbHealth = toolRegistry.getCallback(ToolAllowlist.TOOL_CHECK_DATABASE_HEALTH);
+        ToolCallback dbHealth = toolRegistry.getCallback(ToolAllowlist.TOOL_CHECK_DATABASE_HEALTH);
         assertThat(dbHealth).isNotNull();
-        assertThat(dbHealth.getDescription()).contains("database");
+        assertThat(dbHealth.getToolDefinition().description()).contains("database");
 
-        FunctionCallback dbPool = toolRegistry.getCallback(ToolAllowlist.TOOL_CHECK_DATABASE_CONNECTION_POOL);
+        ToolCallback dbPool = toolRegistry.getCallback(ToolAllowlist.TOOL_CHECK_DATABASE_CONNECTION_POOL);
         assertThat(dbPool).isNotNull();
-        assertThat(dbPool.getDescription()).contains("connection pool");
+        assertThat(dbPool.getToolDefinition().description()).contains("connection pool");
 
-        FunctionCallback dbActivity = toolRegistry.getCallback(ToolAllowlist.TOOL_CHECK_DATABASE_ACTIVITY);
+        ToolCallback dbActivity = toolRegistry.getCallback(ToolAllowlist.TOOL_CHECK_DATABASE_ACTIVITY);
         assertThat(dbActivity).isNotNull();
-        assertThat(dbActivity.getDescription()).contains("database activity");
+        assertThat(dbActivity.getToolDefinition().description()).contains("database activity");
 
-        FunctionCallback logErrors = toolRegistry.getCallback(ToolAllowlist.TOOL_SEARCH_APPLICATION_ERRORS);
+        ToolCallback logErrors = toolRegistry.getCallback(ToolAllowlist.TOOL_SEARCH_APPLICATION_ERRORS);
         assertThat(logErrors).isNotNull();
-        assertThat(logErrors.getDescription()).contains("ERROR and WARN logs");
+        assertThat(logErrors.getToolDefinition().description()).contains("ERROR and WARN logs");
 
-        FunctionCallback logPatterns = toolRegistry.getCallback(ToolAllowlist.TOOL_GET_ERROR_PATTERN_SUMMARY);
+        ToolCallback logPatterns = toolRegistry.getCallback(ToolAllowlist.TOOL_GET_ERROR_PATTERN_SUMMARY);
         assertThat(logPatterns).isNotNull();
-        assertThat(logPatterns.getDescription()).contains("aggregated counts");
+        assertThat(logPatterns.getToolDefinition().description()).contains("aggregated counts");
 
-        FunctionCallback logTimeline = toolRegistry.getCallback(ToolAllowlist.TOOL_GET_APPLICATION_LOG_TIMELINE);
+        ToolCallback logTimeline = toolRegistry.getCallback(ToolAllowlist.TOOL_GET_APPLICATION_LOG_TIMELINE);
         assertThat(logTimeline).isNotNull();
-        assertThat(logTimeline.getDescription()).contains("chronological timeline");
+        assertThat(logTimeline.getToolDefinition().description()).contains("chronological timeline");
 
-        FunctionCallback searchTraces = toolRegistry.getCallback(ToolAllowlist.TOOL_SEARCH_APPLICATION_TRACES);
+        ToolCallback searchTraces = toolRegistry.getCallback(ToolAllowlist.TOOL_SEARCH_APPLICATION_TRACES);
         assertThat(searchTraces).isNotNull();
-        assertThat(searchTraces.getDescription()).contains("distributed traces");
+        assertThat(searchTraces.getToolDefinition().description()).contains("distributed traces");
 
-        FunctionCallback traceDetails = toolRegistry.getCallback(ToolAllowlist.TOOL_GET_TRACE_DETAILS);
+        ToolCallback traceDetails = toolRegistry.getCallback(ToolAllowlist.TOOL_GET_TRACE_DETAILS);
         assertThat(traceDetails).isNotNull();
-        assertThat(traceDetails.getDescription()).contains("sanitized spans");
+        assertThat(traceDetails.getToolDefinition().description()).contains("sanitized spans");
 
-        FunctionCallback slowSpans = toolRegistry.getCallback(ToolAllowlist.TOOL_ANALYZE_SLOW_SPANS);
+        ToolCallback slowSpans = toolRegistry.getCallback(ToolAllowlist.TOOL_ANALYZE_SLOW_SPANS);
         assertThat(slowSpans).isNotNull();
-        assertThat(slowSpans.getDescription()).contains("slow spans");
+        assertThat(slowSpans.getToolDefinition().description()).contains("slow spans");
 
-        FunctionCallback appMetrics = toolRegistry.getCallback(ToolAllowlist.TOOL_GET_APPLICATION_METRICS);
+        ToolCallback appMetrics = toolRegistry.getCallback(ToolAllowlist.TOOL_GET_APPLICATION_METRICS);
         assertThat(appMetrics).isNotNull();
-        assertThat(appMetrics.getDescription()).contains("Retrieve a safe summary of current and recent metrics");
+        assertThat(appMetrics.getToolDefinition().description()).contains("Retrieve a safe summary of current and recent metrics");
 
-        FunctionCallback httpMetrics = toolRegistry.getCallback(ToolAllowlist.TOOL_GET_HTTP_METRICS);
+        ToolCallback httpMetrics = toolRegistry.getCallback(ToolAllowlist.TOOL_GET_HTTP_METRICS);
         assertThat(httpMetrics).isNotNull();
-        assertThat(httpMetrics.getDescription()).contains("Retrieve HTTP traffic");
+        assertThat(httpMetrics.getToolDefinition().description()).contains("Retrieve HTTP traffic");
 
-        FunctionCallback jvmMetrics = toolRegistry.getCallback(ToolAllowlist.TOOL_GET_JVM_METRICS);
+        ToolCallback jvmMetrics = toolRegistry.getCallback(ToolAllowlist.TOOL_GET_JVM_METRICS);
         assertThat(jvmMetrics).isNotNull();
-        assertThat(jvmMetrics.getDescription()).contains("Retrieve safe JVM memory");
+        assertThat(jvmMetrics.getToolDefinition().description()).contains("Retrieve safe JVM memory");
 
-        FunctionCallback resMetrics = toolRegistry.getCallback(ToolAllowlist.TOOL_GET_RESOURCE_METRICS);
+        ToolCallback resMetrics = toolRegistry.getCallback(ToolAllowlist.TOOL_GET_RESOURCE_METRICS);
         assertThat(resMetrics).isNotNull();
-        assertThat(resMetrics.getDescription()).contains("Retrieve safe host and process CPU metrics");
+        assertThat(resMetrics.getToolDefinition().description()).contains("Retrieve safe host and process CPU metrics");
 
-        FunctionCallback alerts = toolRegistry.getCallback(ToolAllowlist.TOOL_GET_ACTIVE_ALERTS);
+        ToolCallback alerts = toolRegistry.getCallback(ToolAllowlist.TOOL_GET_ACTIVE_ALERTS);
         assertThat(alerts).isNotNull();
-        assertThat(alerts.getDescription()).contains("Retrieve active Prometheus alerts");
+        assertThat(alerts.getToolDefinition().description()).contains("Retrieve active Prometheus alerts");
     }
 
     @Test

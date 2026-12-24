@@ -6,7 +6,7 @@ import com.example.prodsupport.ai.model.SupportAiResult;
 import com.example.prodsupport.ai.prompt.SupportPromptBuilder;
 import com.example.prodsupport.common.exception.AiServiceUnavailableException;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.messages.Message;
@@ -103,7 +103,7 @@ public class OllamaSupportAiClient implements SupportAiClient {
                 throw new AiServiceUnavailableException("Local AI model returned an empty response");
             }
 
-            rawResponseText = chatResponse.getResult().getOutput().getContent();
+            rawResponseText = chatResponse.getResult().getOutput().getText();
             log.info("AI response received successfully for '{}/{}' (length: {} chars)",
                     context.applicationName(), context.environment(), rawResponseText != null ? rawResponseText.length() : 0);
 

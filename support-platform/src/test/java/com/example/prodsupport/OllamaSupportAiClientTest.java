@@ -6,7 +6,7 @@ import com.example.prodsupport.ai.model.ApplicationSupportContext;
 import com.example.prodsupport.ai.model.SupportAiResult;
 import com.example.prodsupport.ai.prompt.SupportPromptBuilder;
 import com.example.prodsupport.common.exception.AiServiceUnavailableException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import okhttp3.mockwebserver.MockResponse;
 import okhttp3.mockwebserver.MockWebServer;
 import org.junit.jupiter.api.AfterEach;
@@ -40,7 +40,11 @@ class OllamaSupportAiClientTest {
         properties.setModel("llama3:latest");
         properties.setProvider("ollama");
 
-        RestClient pingClient = RestClient.builder().build();
+        org.springframework.http.client.SimpleClientHttpRequestFactory pingFactory =
+                new org.springframework.http.client.SimpleClientHttpRequestFactory();
+        pingFactory.setConnectTimeout(java.time.Duration.ofSeconds(2));
+        pingFactory.setReadTimeout(java.time.Duration.ofSeconds(2));
+        RestClient pingClient = RestClient.builder().requestFactory(pingFactory).build();
         ObjectMapper objectMapper = new ObjectMapper();
         SupportPromptBuilder promptBuilder = new SupportPromptBuilder();
 

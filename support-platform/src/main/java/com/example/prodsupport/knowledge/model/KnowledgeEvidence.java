@@ -23,7 +23,7 @@ public record KnowledgeEvidence(
                 title,
                 docType,
                 source,
-                doc.getContent(),
+                doc.getText(),
                 score != null ? score : 0.0,
                 meta
         );

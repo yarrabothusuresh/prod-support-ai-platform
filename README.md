@@ -1,6 +1,6 @@
 # AI Production Support Platform (`prod-support-ai-platform`)
 
-> **Day 10 Milestone: Production Metrics, Prometheus, Grafana & AI Alert Correlation**
+> **Day 11 Milestone: Framework Modernization (Spring Boot 4.2.1, Spring AI 2.1.1 GA, Spring Framework 7.1.1, Jackson 3)**
 
 ---
 
@@ -317,17 +317,20 @@ All tests across all modules are **100% hermetic** and run without requiring an 
 mvn test
 ```
 
-### Monorepo Test Summary (163 Hermetic Tests Passed)
+### Monorepo Test Summary (230 Hermetic Tests Passed)
 * `support-agent-spring-boot-starter`: **18 tests**:
   * `RecentErrorStoreTest`: Ring-buffer capacity, reverse-chronological retrieval, secret masking
   * `SupportDiagnosticsEndpointTest`: Diagnostics controller, `/support/errors`, `/support/dependencies`
   * `SupportInfoEndpointTest`: Metadata endpoint & actuator health binding
   * `SupportPropertiesTest`: Configuration properties binding & validation
-* `demo-apps/payment-service`: **15 tests**:
+* `demo-apps/payment-service`: **18 tests**:
   * Application context, payments API, `/support/info`, `/support/errors`, `/support/dependencies`, and incident simulation
   * `CorrelationIdFilterTest`: Incoming header extraction, auto-generation of `CORR-*`, MDC assignment, response reflection, thread-local cleanup
   * `StructuredLoggingTest`: Logback JSON encoding verification, log fault simulation controllers (`/demo/fault/logs/*`)
-* `support-platform`: **130 tests**:
+  * `DatabaseFaultSimulationTest` & `TracingContextPropagationTest`: DB fault and distributed tracing propagation
+* `demo-apps/notification-service`: **1 test**:
+  * `NotificationServiceApplicationTests`: Spring Boot 4 context load verification
+* `support-platform`: **193 tests**:
   * `DiagnosticToolRegistrationTest` (3 tests): Verifies all 15 approved tools, names, descriptions, and allowlist enforcement
   * `DiagnosticToolExecutionTest` (7 tests): Tool invocation, limit clamping (1..50), unknown app rejection, disabled app rejection, timeout isolation, infinite loop threshold warning
   * `InvestigationServiceTest` (3 tests): Agentic tool-calling flow, deterministic fallback behavior, unregistered app validation
@@ -1307,10 +1310,62 @@ curl.exe -X POST "http://localhost:8080/api/support/investigate" `
 
 ---
 
-## 25. Suggested Day 11 Objective
+## 25. Day 11 — Framework Modernization
 
-> Implement Production Incidents, Incident Lifecycle Management, SLA Tracking, Escalations & Automated Postmortems, binding Golden Signals, traces, logs, and runbooks into automated incident timelines and root-cause postmortem artifacts.
+The monorepo has been upgraded from pre-GA milestones to the latest GA Spring Boot 4 / Spring AI 2 / Jackson 3 baseline while keeping **Java 21** and preserving all existing public REST contracts.
 
+### 25.1 Baseline Version Upgrades
 
+| Component | Previous | Modernized | Notes |
+| :--- | :--- | :--- | :--- |
+| **Java** | `21` | `21` | Retained per Day 11 baseline |
+| **Spring Boot** | `3.3.4` | `4.2.1` | Latest GA (OSS supported through Dec 31, 2027) |
+| **Spring AI** | `1.0.0-M3` | `2.1.1` | Built for Spring Boot `4.2.x`; `spring-milestones` repositories removed |
+| **Spring Framework** | `6.1.x` (managed) | `7.1.1` (managed) | Managed by Spring Boot `4.2.1` |
+| **Jackson** | Jackson 2.x (`com.fasterxml.jackson.databind`) | Jackson 3.x (`tools.jackson.databind`) | Annotations remain `com.fasterxml.jackson.annotation.*` |
+| **Hibernate ORM** | `6.x` (managed) | `7.4.18.Final` (managed) | Managed by Spring Boot `4.2.1` |
+| **`logstash-logback-encoder`** | `8.0` | `9.0` | Jackson 3 compatible release |
+| **`datasource-micrometer-spring-boot`** | `1.0.6` | `2.3.1` | Spring Boot 4 compatible release |
+| **`elasticsearch-java` / `elasticsearch-rest-client`** | Boot `3.3.4` managed | `9.5.7` | `elasticsearch-rest-client` pinned to match Boot `4.2.1`'s managed `elasticsearch-client.version` |
+| **`mockwebserver`** | `4.12.0` | `5.5.1` | Test dependency (legacy compat artifact) |
+| **`maven-compiler-plugin`** | `3.13.0` | `3.16.0` | Latest GA |
+| **`maven-surefire-plugin`** | `3.5.0` | `3.7.0` | Latest GA |
 
+### 25.2 Key Migration Notes
 
+* **Milestone Repositories Removed**: Removed `spring-milestones` `<repositories>` and `<pluginRepositories>` from root `pom.xml`; all artifacts resolve from Maven Central.
+* **Spring AI GA Starter Renames**:
+  * `spring-ai-ollama-spring-boot-starter` → `spring-ai-starter-model-ollama`
+  * `spring-ai-pgvector-store` → `spring-ai-starter-vector-store-pgvector`
+  * Test auto-config exclude updated to `org.springframework.ai.vectorstore.pgvector.autoconfigure.PgVectorStoreAutoConfiguration`
+  * Flattened Ollama config keys in `application.yml` (`spring.ai.ollama.chat.model`, `spring.ai.ollama.chat.temperature`, `spring.ai.ollama.embedding.model`)
+* **Spring AI Tool Calling & Core APIs**:
+  * `FunctionCallback` / `FunctionCallbackWrapper` → `ToolCallback` / `FunctionToolCallback.builder(...)` in `DiagnosticToolRegistry` (23 tools preserved with shared `ObjectMapper` `ToolCallResultConverter`)
+  * `OllamaOptions.create().withFunctionCallbacks(...)` → `OllamaChatOptions.builder().toolCallbacks(...).build()`
+  * `OllamaApi` constructor → `OllamaApi.builder()`
+  * `AssistantMessage.getContent()` → `getText()`; `Document.getContent()` → `getText()`
+  * `SearchRequest.query(...).withTopK(...)` → `SearchRequest.builder().query(...).topK(...).build()`
+  * `new SimpleVectorStore(embeddingModel)` → `SimpleVectorStore.builder(embeddingModel).build()`
+  * Hermetic tests set `spring.ai.retry.max-attempts: 1` because Spring AI `2.1.1` defaults to 10 retry attempts with exponential backoff (`2000ms` initial, `5x` multiplier).
+* **Spring Boot 4 Modular Starters & Packages**:
+  * Added `spring-boot-starter-flyway`, `spring-boot-starter-restclient`, `spring-boot-starter-webmvc-test`, and switched `payment-service` from `spring-kafka` to `spring-boot-starter-kafka`.
+  * Health classes moved to `org.springframework.boot.health.*` (`HealthDescriptor` replaces `HealthComponent`).
+  * `RestClientCustomizer` / `RestClientBuilderConfigurer` moved to `org.springframework.boot.restclient.*`.
+  * `@AutoConfigureMockMvc` moved to `org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc`.
+  * `@MockBean` migrated to `@MockitoBean` (`org.springframework.test.context.bean.override.mockito.MockitoBean`).
+* **Jackson 3 & HTTP Client 5**:
+  * Migrated `ObjectMapper` / `JsonNode` imports to `tools.jackson.databind.*`, `JsonNode.fields()` to `JsonNode.properties()`, `JacksonConfig` to `JsonMapperBuilderCustomizer` (`ALLOW_UNQUOTED_PROPERTY_NAMES`), and `AiConfig` to `JacksonJsonHttpMessageConverter` + `configureMessageConverters(...)`.
+  * Configured `SimpleClientHttpRequestFactory` timeouts in `JaegerTraceSearchClient`'s autowired constructor and `OllamaSupportAiClientTest` to honor configured timeouts and prevent Apache HttpClient 5 (transitively pulled by `elasticsearch-rest5-client`) from auto-retrying HTTP 503 responses.
+* **Breaking REST API Changes**: None. All existing public REST endpoints and payload schemas are preserved.
+
+### 25.3 Known Migration Limitations
+1. **Apache Kafka deprecation warnings**: `ConsumerGroupDescription.state()` and `ConsumerGroupState` produce deprecation warnings on the Kafka client version managed by Spring Boot `4.2.1`; migrating to the replacement API is left as a separate follow-up.
+2. **Elasticsearch low-level client deprecation**: `elasticsearch-rest-client` (`RestClient`) is still used by `ElasticsearchLogSearchClient` (pinned to `9.5.7`); migrating to `elasticsearch-rest5-client` is a future cleanup.
+3. **Flyway/H2 version warning in tests**: H2 `2.5.252` (managed by Boot `4.2.1`) is newer than Flyway's tested baseline warning (`2.3.232`); all 7 migrations validate and pass cleanly.
+4. **Live integration profiles (`ollama-it`, `rag-it`, `elasticsearch-it`)**: Not executed against live external services in this environment; all 230 hermetic tests pass via `mvn clean test`.
+
+---
+
+## 26. Next Objective (Day 12)
+
+> Implement Production Incidents, Incident Lifecycle Management (`OPEN` → `ACKNOWLEDGED` → `INVESTIGATING` → `MITIGATED` → `RESOLVED` → `CLOSED`), severity levels (`SEV1`–`SEV4`), assignments, activities, and status history per [documents/day-12-incident-lifecycle.md](documents/day-12-incident-lifecycle.md).

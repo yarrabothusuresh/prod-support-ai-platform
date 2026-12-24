@@ -77,7 +77,7 @@ public class KnowledgeChatService {
         try {
             ChatResponse chatResponse = chatModel.call(new Prompt(messages));
             if (chatResponse != null && chatResponse.getResult() != null && chatResponse.getResult().getOutput() != null) {
-                answer = chatResponse.getResult().getOutput().getContent();
+                answer = chatResponse.getResult().getOutput().getText();
             } else {
                 answer = "The AI model returned an empty response for this knowledge inquiry.";
                 confidence = "LOW";
