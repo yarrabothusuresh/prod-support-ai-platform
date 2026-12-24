@@ -5,7 +5,7 @@ import com.example.prodsupport.metrics.config.MetricsProperties;
 import com.example.prodsupport.metrics.model.MetricInstantResult;
 import com.example.prodsupport.metrics.model.MetricRangeResult;
 import com.example.prodsupport.metrics.model.PrometheusAlertDto;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import okhttp3.mockwebserver.MockResponse;
 import okhttp3.mockwebserver.MockWebServer;
 import org.junit.jupiter.api.AfterEach;

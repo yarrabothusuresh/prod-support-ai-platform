@@ -6,7 +6,7 @@ import com.example.prodsupport.starter.properties.SupportProperties;
 import com.example.prodsupport.starter.service.DependencyHealthService;
 import com.example.prodsupport.starter.store.RecentErrorStore;
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.boot.actuate.health.HealthEndpoint;
+import org.springframework.boot.health.actuate.endpoint.HealthEndpoint;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;

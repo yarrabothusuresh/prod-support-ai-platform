@@ -4,7 +4,7 @@ import com.example.prodsupport.tracing.config.TracingProperties;
 import com.example.prodsupport.tracing.dto.TraceSummaryDto;
 import com.example.prodsupport.tracing.model.TraceDetailResult;
 import com.example.prodsupport.tracing.model.TraceSearchResult;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import okhttp3.mockwebserver.MockResponse;
 import okhttp3.mockwebserver.MockWebServer;
 import org.junit.jupiter.api.*;

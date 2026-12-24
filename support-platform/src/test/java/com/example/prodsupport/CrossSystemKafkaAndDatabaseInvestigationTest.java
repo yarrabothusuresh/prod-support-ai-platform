@@ -20,7 +20,7 @@ import org.springframework.ai.chat.model.Generation;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.time.Instant;
 import java.util.List;
@@ -38,10 +38,10 @@ class CrossSystemKafkaAndDatabaseInvestigationTest {
     @Autowired
     private RegisteredApplicationRepository applicationRepository;
 
-    @MockBean
+    @MockitoBean
     private ChatModel chatModel;
 
-    @MockBean
+    @MockitoBean
     private ApplicationDatabaseDiagnosticService databaseDiagnosticService;
 
     private RegisteredApplication paymentApp;

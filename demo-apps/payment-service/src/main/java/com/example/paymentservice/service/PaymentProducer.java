@@ -1,7 +1,7 @@
 package com.example.paymentservice.service;
 
 import com.example.paymentservice.dto.PaymentEvent;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.kafka.core.KafkaTemplate;

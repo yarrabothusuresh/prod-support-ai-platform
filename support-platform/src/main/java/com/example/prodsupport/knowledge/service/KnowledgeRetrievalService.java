@@ -44,8 +44,10 @@ public class KnowledgeRetrievalService {
 
         List<Document> rawResults;
         try {
-            SearchRequest request = SearchRequest.query(query)
-                    .withTopK(searchCandidateCount);
+            SearchRequest request = SearchRequest.builder()
+                    .query(query)
+                    .topK(searchCandidateCount)
+                    .build();
             rawResults = vectorStore.similaritySearch(request);
         } catch (Exception e) {
             log.warn("Vector search failed or vector store empty for query '{}': {}", query, e.getMessage());

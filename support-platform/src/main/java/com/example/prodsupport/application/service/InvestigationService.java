@@ -18,7 +18,7 @@ import com.example.prodsupport.application.dto.SupportInvestigationRequest;
 import com.example.prodsupport.application.dto.SupportInvestigationResponse;
 import com.example.prodsupport.common.exception.AiServiceUnavailableException;
 import com.example.prodsupport.domain.RegisteredApplication;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.messages.Message;
@@ -27,7 +27,7 @@ import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.prompt.Prompt;
-import org.springframework.ai.ollama.api.OllamaOptions;
+import org.springframework.ai.ollama.api.OllamaChatOptions;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
@@ -156,10 +156,11 @@ public class InvestigationService {
                     new UserMessage(userPrompt)
             );
 
-            OllamaOptions options = OllamaOptions.create()
-                    .withModel(aiProperties.getModel())
-                    .withTemperature(0.1)
-                    .withFunctionCallbacks(toolRegistry.getAllCallbacks());
+            OllamaChatOptions options = OllamaChatOptions.builder()
+                    .model(aiProperties.getModel())
+                    .temperature(0.1)
+                    .toolCallbacks(toolRegistry.getAllCallbacks())
+                    .build();
 
             Prompt prompt = new Prompt(messages, options);
             ChatResponse chatResponse = chatModel.call(prompt);
@@ -168,7 +169,7 @@ public class InvestigationService {
                 throw new AiServiceUnavailableException("AI model returned empty response during agentic investigation");
             }
 
-            String responseContent = chatResponse.getResult().getOutput().getContent();
+            String responseContent = chatResponse.getResult().getOutput().getText();
             log.info("Agentic AI investigation completed for '{}/{}'. Executed {} tools: {}",
                     appName, environment, context.getExecutionCount(), context.getToolsUsed());
 
@@ -438,7 +439,7 @@ public class InvestigationService {
             Prompt prompt = new Prompt(List.of(new SystemMessage(systemPrompt), new UserMessage(userPrompt)));
             ChatResponse chatResponse = chatModel.call(prompt);
             if (chatResponse != null && chatResponse.getResult() != null && chatResponse.getResult().getOutput() != null) {
-                rawContent = chatResponse.getResult().getOutput().getContent();
+                rawContent = chatResponse.getResult().getOutput().getText();
             }
         } catch (Exception ex) {
             log.warn("Deterministic AI prompt failed: {}. Generating synthetic diagnosis from evidence.", ex.getMessage());

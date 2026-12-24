@@ -10,7 +10,7 @@ import com.example.prodsupport.logging.model.*;
 import com.example.prodsupport.logging.service.ErrorPatternService;
 import com.example.prodsupport.logging.service.LogSearchService;
 import com.example.prodsupport.logging.service.LogTimelineService;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

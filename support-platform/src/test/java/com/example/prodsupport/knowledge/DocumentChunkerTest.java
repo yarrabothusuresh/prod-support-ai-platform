@@ -62,7 +62,7 @@ class DocumentChunkerTest {
             assertThat(chunk.getMetadata()).containsEntry("chunkNumber", i + 1);
             assertThat(chunk.getMetadata()).containsEntry("version", "v1.0");
             assertThat(chunk.getMetadata()).containsEntry("owner", "SRE Team");
-            assertThat(chunk.getContent()).isNotBlank();
+            assertThat(chunk.getText()).isNotBlank();
         }
     }
 
@@ -83,6 +83,6 @@ class DocumentChunkerTest {
 
         List<Document> chunks = chunker.chunkDocument(entity, "Short procedure details.");
         assertThat(chunks).hasSize(1);
-        assertThat(chunks.getFirst().getContent()).isEqualTo("Short procedure details.");
+        assertThat(chunks.getFirst().getText()).isEqualTo("Short procedure details.");
     }
 }
